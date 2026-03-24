@@ -29,6 +29,7 @@ public class HelloController {
     private double asteroid_3_x = 900 + Math.random() * 300;
     private int score = 0;
     private double speed = 0;
+    private double turn = 10;
 
     @FXML
     public void initialize() {
@@ -80,7 +81,8 @@ public class HelloController {
                     asteroid_1_x = 900 + Math.random() * 300;
                     asteroid1.setLayoutY(Math.random() * 540);
                     score++;
-                    speed += 0.2;
+                    turn += 0.2;
+                    speed += 0.1;
                 }
                 asteroid1.setLayoutX(asteroid_1_x);
                 asteroid1.setRotate(asteroid_1_x);
@@ -89,7 +91,8 @@ public class HelloController {
                     asteroid_2_x = 900 + Math.random() * 300;
                     asteroid2.setLayoutY(Math.random() * 540);
                     score++;
-                    speed += 0.2;
+                    turn += 0.2;
+                    speed += 0.1;
                 }
                 asteroid2.setLayoutX(asteroid_2_x);
                 asteroid2.setRotate(asteroid_2_x);
@@ -98,7 +101,8 @@ public class HelloController {
                     asteroid_3_x = 900 + Math.random() * 300;
                     asteroid3.setLayoutY(Math.random() * 540);
                     score++;
-                    speed += 0.2;
+                    turn += 0.2;
+                    speed += 0.1;
                 }
                 asteroid3.setLayoutX(asteroid_3_x);
                 asteroid3.setRotate(asteroid_3_x);
@@ -115,11 +119,11 @@ public class HelloController {
     public void handleKeyPressed(KeyEvent keyEvent) {
 
         if (keyEvent.getCode() == KeyCode.UP && groupRocket.getLayoutY() >= -300 && checkCollision() == false) {
-            groupRocket.setLayoutY(groupRocket.getLayoutY() - 10);
+            groupRocket.setLayoutY(groupRocket.getLayoutY() - turn);
             groupRocket.setRotate(-15);
         }
         if (keyEvent.getCode() == KeyCode.DOWN && groupRocket.getLayoutY() <= 240 && checkCollision() == false) {
-            groupRocket.setLayoutY(groupRocket.getLayoutY() + 10);
+            groupRocket.setLayoutY(groupRocket.getLayoutY() + turn);
             groupRocket.setRotate(15);
         }
     }
