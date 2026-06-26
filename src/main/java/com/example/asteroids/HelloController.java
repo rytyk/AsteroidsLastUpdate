@@ -1,8 +1,8 @@
 package com.example.asteroids;
 
-import javafx.animation.Animation;
 import javafx.animation.AnimationTimer;
-import javafx.animation.FadeTransition;
+import javafx.animation.KeyFrame;
+import javafx.animation.Timeline;
 import javafx.fxml.FXML;
 import javafx.scene.Group;
 import javafx.scene.control.Label;
@@ -10,148 +10,279 @@ import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
+import javafx.scene.layout.AnchorPane;
 import javafx.util.Duration;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class HelloController {
 
     @FXML
-    private ImageView bg1, bg2, rocket, asteroid1, asteroid2, asteroid3, flame;
+    private ImageView bg1, bg2, rocket;
 
     @FXML
     private Group groupRocket;
 
     @FXML
-    private Label lblGameOver, lblScore;
+    private Label lblGameOver, lblScore, lblStart;
+
+    private AnchorPane root;
 
     private double offset = 0;
-    private double asteroid_1_x = 900 + Math.random() * 300;
-    private double asteroid_2_x = 900 + Math.random() * 300;
-    private double asteroid_3_x = 900 + Math.random() * 300;
+    private double velocityY = 0;
+
+    private double rotation = 0;
+
+    private final double gravity = 0.06;
+    private final double jumpForce = -3;
+
+    private double speed = 2;
+
     private int score = 0;
-    private double speed = 0;
-    private double turn = 10;
+
+    private boolean gameStarted = false;
+    private boolean gameOver = false;
+
+    private static final double SCREEN_WIDTH = 900;
+    private static final double SCREEN_HEIGHT = 600;
+
+    private static final double PIPE_WIDTH = 50;
+    private static final double PIPE_HEIGHT = 1000;
+    private static final double GAP_SIZE = 200;
+
+    private final List<PipePair> pipes = new ArrayList<>();
+
+    private AnimationTimer timer;
+
+    static class PipePair {
+        ImageView top;
+        ImageView bottom;
+
+        double x;
+        double gapY;
+
+        boolean scored;
+    }
 
     @FXML
     public void initialize() {
-        asteroid_1_x = 900 + Math.random() * 300;
-        asteroid_2_x = 900 + Math.random() * 300;
-        asteroid_3_x = 900 + Math.random() * 300;
+
+        root = (AnchorPane) groupRocket.getParent();
+
+        Image bg = new Image(getClass().getResourceAsStream("/images/background.png"));
+        Image rocketImg = new Image(getClass().getResourceAsStream("/images/rocket.png"));
+        Image pipeImg = new Image(getClass().getResourceAsStream("/images/tube.png"));
+
+        bg1.setImage(bg);
+        bg2.setImage(bg);
+
+        bg2.setLayoutX(SCREEN_WIDTH);
+
+        rocket.setImage(rocketImg);
 
         lblGameOver.setVisible(false);
+        lblScore.setText("0");
 
-        Image background = new Image(getClass().getResourceAsStream("/images/background.jpg"));
-        Image imageAsteroid = new Image(getClass().getResourceAsStream("/images/asteroid.png"));
-        rocket.setImage(new Image(getClass().getResourceAsStream("/images/rocket.png")));
-        flame.setImage(new Image(getClass().getResourceAsStream("/images/flame.png")));
+        startCountdown();
+        createPipes(pipeImg);
 
-        asteroid1.setImage(imageAsteroid);
-        asteroid1.setLayoutY(Math.random() * 540);
-        asteroid2.setImage(imageAsteroid);
-        asteroid2.setLayoutY(Math.random() * 540);
-        asteroid3.setImage(imageAsteroid);
-        asteroid3.setLayoutY(Math.random() * 540);
-
-        bg1.setImage(background);
-        bg2.setImage(background);
-        bg2.setLayoutX(900);
-        fireAnimation();
-
-        AnimationTimer timer = new AnimationTimer() {
+        timer = new AnimationTimer() {
             @Override
-            public void handle(long l) {
+            public void handle(long now) {
 
-
-                if (checkCollision() == true){
-                    lblGameOver.setVisible(true);
+                if (!gameStarted || gameOver)
                     return;
-                }
 
-                lblGameOver.setVisible(false);
-
-                offset -= 1+speed; // offset = offset - 1;
-                if (offset <= -900) {
-                    offset = 0;
-                }
-
-                asteroid_1_x -= 2+speed;
-                asteroid_2_x -= 2.25+speed;
-                asteroid_3_x -= 1.75+speed;
-
-                if (asteroid_1_x <= -100) {
-                    asteroid_1_x = 900 + Math.random() * 300;
-                    asteroid1.setLayoutY(Math.random() * 540);
-                    score++;
-                    turn += 0.2;
-                    speed += 0.1;
-                }
-                asteroid1.setLayoutX(asteroid_1_x);
-                asteroid1.setRotate(asteroid_1_x);
-
-                if (asteroid_2_x <= -100) {
-                    asteroid_2_x = 900 + Math.random() * 300;
-                    asteroid2.setLayoutY(Math.random() * 540);
-                    score++;
-                    turn += 0.2;
-                    speed += 0.1;
-                }
-                asteroid2.setLayoutX(asteroid_2_x);
-                asteroid2.setRotate(asteroid_2_x);
-
-                if (asteroid_3_x <= -100) {
-                    asteroid_3_x = 900 + Math.random() * 300;
-                    asteroid3.setLayoutY(Math.random() * 540);
-                    score++;
-                    turn += 0.2;
-                    speed += 0.1;
-                }
-                asteroid3.setLayoutX(asteroid_3_x);
-                asteroid3.setRotate(asteroid_3_x);
-                bg1.setLayoutX(offset);
-                bg2.setLayoutX(offset + 900);
+                updateRocket();
+                updateBackground();
+                updatePipes();
 
                 lblScore.setText(String.valueOf(score));
-                }
+                checkBorders();
+            }
         };
+
         timer.start();
-
     }
 
-    public void handleKeyPressed(KeyEvent keyEvent) {
+    private void startCountdown() {
 
-        if (keyEvent.getCode() == KeyCode.UP && groupRocket.getLayoutY() >= -300 && checkCollision() == false) {
-            groupRocket.setLayoutY(groupRocket.getLayoutY() - turn);
-            groupRocket.setRotate(-15);
-        }
-        if (keyEvent.getCode() == KeyCode.DOWN && groupRocket.getLayoutY() <= 240 && checkCollision() == false) {
-            groupRocket.setLayoutY(groupRocket.getLayoutY() + turn);
-            groupRocket.setRotate(15);
+        lblStart.setText("3");
+
+        Timeline countdown = new Timeline(
+                new KeyFrame(Duration.seconds(1),
+                        e -> lblStart.setText("2")),
+
+                new KeyFrame(Duration.seconds(2),
+                        e -> lblStart.setText("1")),
+
+                new KeyFrame(Duration.seconds(3),
+                        e -> lblStart.setText("GO")),
+
+                new KeyFrame(Duration.seconds(4),
+                        e -> {
+                            lblStart.setVisible(false);
+                            gameStarted = true;
+                        })
+        );
+
+        countdown.play();
+    }
+
+    private void createPipes(Image pipeImg) {
+
+        for (int i = 0; i < 3; i++) {
+
+            PipePair pipe = new PipePair();
+
+            ImageView topPipe = new ImageView(pipeImg);
+            ImageView bottomPipe = new ImageView(pipeImg);
+
+            topPipe.setFitWidth(PIPE_WIDTH);
+            topPipe.setFitHeight(PIPE_HEIGHT);
+
+            bottomPipe.setFitWidth(PIPE_WIDTH);
+            bottomPipe.setFitHeight(PIPE_HEIGHT);
+
+            topPipe.setScaleY(-1);
+
+            pipe.top = topPipe;
+            pipe.bottom = bottomPipe;
+
+            pipe.x = SCREEN_WIDTH + i * 420;
+            pipe.gapY = randomGap();
+
+            updatePipePosition(pipe);
+
+            pipes.add(pipe);
+
+            root.getChildren().addAll(topPipe, bottomPipe);
         }
     }
 
-    public void handleKeyReleased(KeyEvent keyEvent) {
-        groupRocket.setRotate(0);
+    private double randomGap() {
+        return 160 + Math.random() * 200;
     }
 
-    public boolean checkCollision() {
-        if (groupRocket.getBoundsInParent().intersects(asteroid1.getBoundsInParent())) {
-            return true;
+    private void updatePipePosition(PipePair pipe) {
+
+        pipe.top.setLayoutX(pipe.x);
+        pipe.bottom.setLayoutX(pipe.x);
+
+        pipe.top.setLayoutY(pipe.gapY - PIPE_HEIGHT);
+        pipe.bottom.setLayoutY(pipe.gapY + GAP_SIZE);
+    }
+
+    private void updateRocket() {
+
+        velocityY += gravity;
+        groupRocket.setLayoutY(groupRocket.getLayoutY() + velocityY);
+
+        rotation += 1.2;
+        if (rotation > 90) rotation = 90;
+
+        rocket.setRotate(rotation);
+    }
+
+    private void updateBackground() {
+
+        offset -= speed;
+
+        if (offset <= -SCREEN_WIDTH)
+            offset = 0;
+
+        bg1.setLayoutX(offset);
+        bg2.setLayoutX(offset + SCREEN_WIDTH);
+    }
+
+    private void updatePipes() {
+
+        double rocketX = groupRocket.getLayoutX() + 100;
+
+        for (PipePair pipe : pipes) {
+
+            pipe.x -= speed;
+
+            if (pipe.x + PIPE_WIDTH < 0) {
+                pipe.x = SCREEN_WIDTH + 420;
+                pipe.gapY = randomGap();
+                pipe.scored = false;
+            }
+
+            if (!pipe.scored && rocketX > pipe.x + PIPE_WIDTH) {
+                pipe.scored = true;
+                score++;
+                speed += 0.01;
+            }
+
+            updatePipePosition(pipe);
         }
-        if (groupRocket.getBoundsInParent().intersects(asteroid2.getBoundsInParent())) {
-            return true;
+
+        if (checkCollision()) {
+            endGame();
         }
-        if (groupRocket.getBoundsInParent().intersects(asteroid3.getBoundsInParent())) {
-            return true;
+    }
+
+    private boolean checkCollision() {
+
+        double rocketX = groupRocket.getLayoutX() + 100;
+        double rocketY = groupRocket.getLayoutY() + 250;
+
+        double rocketWidth = 60;
+        double rocketHeight = 60;
+
+        for (PipePair pipe : pipes) {
+
+            boolean overlapX =
+                    rocketX + rocketWidth > pipe.x &&
+                            rocketX < pipe.x + PIPE_WIDTH;
+
+            if (!overlapX)
+                continue;
+
+            boolean hitTop = rocketY < pipe.gapY;
+
+            boolean hitBottom =
+                    rocketY + rocketHeight > pipe.gapY + GAP_SIZE;
+
+            if (hitTop || hitBottom)
+                return true;
         }
 
         return false;
     }
 
-    public void fireAnimation(){
-        FadeTransition fire = new FadeTransition(Duration.millis(120),flame);
-        fire.setFromValue(0.3);
-        fire.setToValue(1.2);
-        fire.setCycleCount(Animation.INDEFINITE);
-        fire.setAutoReverse(true);
-        fire.play();
+    private void checkBorders() {
+
+        double y = groupRocket.getLayoutY() + 250;
+
+        if (y < 0 || y + 60 > SCREEN_HEIGHT) {
+            endGame();
+        }
+    }
+
+    private void endGame() {
+
+        gameOver = true;
+        lblGameOver.setVisible(true);
+        timer.stop();
+    }
+
+    public void handleKeyPressed(KeyEvent event) {
+
+        if (!gameStarted || gameOver)
+            return;
+
+        if (event.getCode() == KeyCode.SPACE) {
+
+            velocityY = jumpForce;
+
+            rotation = -15;
+            rocket.setRotate(rotation);
+        }
+    }
+
+    public void handleKeyReleased(KeyEvent event) {
     }
 }
